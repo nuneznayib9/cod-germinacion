@@ -1,0 +1,91 @@
+# CI — Clínica veterinaria (Flutter + Supabase)
+# Comandos: docs/VERIFICACION.md. El código de la app vive en app/.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.47.6"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: format + analyze + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Análisis
+        run: flutter analyze
+
+      - name: Tests del núcleo
+        run: flutter test --coverage
+
+      - name: Cobertura de dominio
+        working-directory: .
+        shell: pwsh
+        run: ./scripts/cobertura.ps1 -UsarLcovExistente -Umbral 90 -Rutas domain -LcovPath app/coverage/lcov.info
+
+  build_apk:
+    name: build APK arm64
+    needs: quality
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Build APK arm64
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-arm64
+          path: app/build/app/outputs/flutter-apk/*.apk
+          retention-days: 14
+          if-no-files-found: error
