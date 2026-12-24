@@ -7,6 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('una lámina de estudio solo abre si el nombre existe', () {
+    expect(StudyPlate.tryParse('gineco_frente'), StudyPlate.gynecoFront);
+    expect(StudyPlate.tryParse('no-existe'), isNull);
+  });
+
   test('cada especie tiene huesos y la tortuga incluye el caparazón', () {
     for (final animal in StudyAnimal.values) {
       for (final system in StudySystem.values) {

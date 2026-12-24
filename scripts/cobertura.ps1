@@ -46,13 +46,15 @@ function Comprimir-Rangos {
     param([int[]]$Numeros)
     $lista = @($Numeros)
     if ($lista.Count -eq 0) { return '' }
-    $orden = $lista | Sort-Object -Unique
+    $orden = @($lista | Sort-Object -Unique)
     $partes = @()
     $ini = $orden[0]; $prev = $orden[0]
-    foreach ($n in $orden[1..($orden.Count - 1)]) {
-        if ($n -eq $prev + 1) { $prev = $n; continue }
-        if ($ini -eq $prev) { $partes += "$ini" } else { $partes += "$ini-$prev" }
-        $ini = $n; $prev = $n
+    if ($orden.Count -gt 1) {
+        foreach ($n in $orden[1..($orden.Count - 1)]) {
+            if ($n -eq $prev + 1) { $prev = $n; continue }
+            if ($ini -eq $prev) { $partes += "$ini" } else { $partes += "$ini-$prev" }
+            $ini = $n; $prev = $n
+        }
     }
     if ($ini -eq $prev) { $partes += "$ini" } else { $partes += "$ini-$prev" }
     return ($partes -join ', ')

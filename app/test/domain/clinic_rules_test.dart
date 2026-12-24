@@ -3,6 +3,7 @@ import 'package:clinica_veterinaria/features/clinic/data/demo_seed.dart';
 import 'package:clinica_veterinaria/features/clinic/data/in_memory_clinic_repository.dart';
 import 'package:clinica_veterinaria/features/clinic/data/memory_snapshot.dart';
 import 'package:clinica_veterinaria/features/clinic/domain/clinic.dart';
+import 'package:clinica_veterinaria/features/clinic/domain/local_write.dart';
 import 'package:clinica_veterinaria/features/clinical_records/domain/consultation.dart';
 import 'package:clinica_veterinaria/features/dentistry/domain/dental_chart.dart';
 import 'package:clinica_veterinaria/features/owners_pets/domain/records.dart';
@@ -32,6 +33,29 @@ void main() {
     expect(alerts.map((alert) => alert.label), contains('carprofen'));
     expect(alerts.single.kind, AlertKind.allergy);
     expect(visibleAlerts(repo.petById(DemoSeed.catId)!), isEmpty);
+  });
+
+  test('visible alerts also surface a chronic condition', () {
+    const pet = Pet(
+      id: 'pet-chronic',
+      clinicId: DemoSeed.clinicId,
+      ownerId: DemoSeed.ownerId,
+      name: 'Nube',
+      species: Species.cat,
+      status: PetStatus.active,
+      allergies: [],
+      chronicConditions: ['diabetes'],
+    );
+    final alerts = visibleAlerts(pet);
+    expect(alerts.single.kind, AlertKind.chronic);
+    expect(alerts.single.label, 'diabetes');
+  });
+
+  test('a cloud write is success only after the clinic cloud confirms it', () {
+    const write = LocalWrite<String>.cloud('saved');
+    expect(write.confirmed, isTrue);
+    expect(write.storedInClinicCloud, isTrue);
+    expect(write.acceptedOnDevice, isFalse);
   });
 
   test('a pet is never removed when its status changes', () {
